@@ -1,12 +1,18 @@
 import { Controller, Get } from '@nestjs/common';
-import { AppService } from './app.service';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Public } from '@src/common/decorators/public.decorator';
 
+@ApiTags('Health Check')
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService) {}
-
+  @Public()
   @Get()
-  getHello(): string {
-    return this.appService.getHello();
+  @ApiOperation({ summary: 'API Health Check' })
+  healthCheck() {
+    return {
+      status: 'UP',
+      timestamp: new Date().toISOString(),
+      message: 'API is running',
+    };
   }
 }

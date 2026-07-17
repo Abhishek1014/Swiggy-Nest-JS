@@ -1,0 +1,15 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+/// Keep in sync with `Role` in src/common/constants/constants.ts
+enum Role {
+  SUPER_ADMIN
+  SUB_ADMIN
+  CUSTOMER_B2C
+}
