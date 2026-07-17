@@ -1,12 +1,20 @@
+/**
+ * ============================================================================
+ * AuthService — authentication business logic
+ * ============================================================================
+ * Implement signup / login / OTP / password reset here.
+ * Use:
+ *  - PrismaService for User + Otp tables
+ *  - hashPassword / comparePassword / generateOtpCode from common.utils
+ *  - issueAccessToken() after a successful login/verify
+ *  - createSuccessResponse / createErrorResponse for API contract
+ * ============================================================================
+ */
 import { Injectable } from '@nestjs/common';
 import { JwtTokenService } from '@src/common/services/jwt-token.service';
 import { PrismaService } from '@src/database/prisma.service';
 import { Role } from '@src/common/constants/constants';
 
-/**
- * Auth business logic lives here.
- * Team: implement signup / login / OTP / forgot-password against Prisma User + Otp.
- */
 @Injectable()
 export class AuthService {
   constructor(

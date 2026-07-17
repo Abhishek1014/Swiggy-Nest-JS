@@ -1,3 +1,27 @@
+/**
+ * ============================================================================
+ * app.module.ts — ROOT MODULE (the wiring board)
+ * ============================================================================
+ * Nest builds the app from modules. This is the root: it imports feature
+ * modules and registers GLOBAL pieces that run on (almost) every request.
+ *
+ * Global pieces registered here:
+ *  - ConfigModule      → validated env vars everywhere
+ *  - JwtModule         → sign / verify tokens
+ *  - ThrottlerGuard    → rate limiting
+ *  - JwtAuthGuard      → require Bearer token (unless @Public())
+ *  - RolesGuard        → enforce @Roles() + portal↔role rules
+ *  - AppExceptionFilter              → consistent error JSON + i18n
+ *  - ResponseTransformInterceptor    → consistent success JSON + i18n
+ *  - Middleware: RequestId + CheckPortal
+ *
+ * Feature modules to extend:
+ *  - HealthModule, AuthModule, UsersModule
+ *  - Add catalog / orders / rides / payments under src/modules/ and import here
+ *
+ * See PROJECT_GUIDE.md for the full request flow diagram.
+ * ============================================================================
+ */
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
@@ -21,11 +45,13 @@ import { StorageModule } from './shared/storage/storage.module';
 
 @Module({
   imports: [
+    // Loads .env and runs validate() from config/app.config.ts
     ConfigModule.forRoot({
       isGlobal: true,
       validate,
     }),
 
+    // JWT available app-wide (AuthService uses JwtTokenService to sign tokens)
     JwtModule.registerAsync({
       global: true,
       inject: [ConfigService],
@@ -41,6 +67,7 @@ import { StorageModule } from './shared/storage/storage.module';
       },
     }),
 
+    // 100 requests per 60 seconds per client (tune per environment)
     ThrottlerModule.forRoot([
       {
         ttl: 60_000,
@@ -48,6 +75,7 @@ import { StorageModule } from './shared/storage/storage.module';
       },
     ]),
 
+    // Message translations: Accept-Language header or ?lang=en
     I18nModule.forRoot({
       fallbackLanguage: 'en',
       fallbacks: {
@@ -66,37 +94,37 @@ import { StorageModule } from './shared/storage/storage.module';
 
     PrismaModule,
     StorageModule,
+
+    // ── Feature modules (add new product modules below) ───────────
     HealthModule,
     AuthModule,
     UsersModule,
   ],
   providers: [
     JwtTokenService,
+
+    // Errors → { statusCode, message }
     {
       provide: APP_FILTER,
       useClass: AppExceptionFilter,
     },
+
+    // Success → { statusCode, message, data? }
     {
       provide: APP_INTERCEPTOR,
       useClass: ResponseTransformInterceptor,
     },
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard,
-    },
-    {
-      provide: APP_GUARD,
-      useClass: JwtAuthGuard,
-    },
-    {
-      provide: APP_GUARD,
-      useClass: RolesGuard,
-    },
+
+    // Order matters: throttle → auth → roles
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
   exports: [JwtTokenService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
+    // Runs BEFORE guards/controllers on every route
     consumer.apply(RequestIdMiddleware, CheckPortalMiddleware).forRoutes('*');
   }
 }

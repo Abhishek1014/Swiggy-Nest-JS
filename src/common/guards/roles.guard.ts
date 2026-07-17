@@ -1,3 +1,19 @@
+/**
+ * ============================================================================
+ * roles.guard.ts — AUTHORIZATION GATE
+ * ============================================================================
+ * Runs after JwtAuthGuard. Answers: “are you allowed to do this?”
+ *
+ * Checks (in order):
+ *  1. @Public() → skip
+ *  2. Authenticated user role must match request.portal
+ *     (customer token cannot call admin portal routes)
+ *  3. If route has @Roles(...), user.role must be in that list
+ *
+ * Usage on a controller method:
+ *   @Roles(Role.SUPER_ADMIN, Role.SUB_ADMIN)
+ * ============================================================================
+ */
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';

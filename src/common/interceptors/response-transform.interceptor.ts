@@ -29,10 +29,17 @@ interface MessageResponse {
 }
 
 /**
- * Wraps successful responses into `{ statusCode, message, data? }`
- * and translates `messageKey` via i18n.
+ * ============================================================================
+ * response-transform.interceptor.ts — SUCCESS RESPONSE WRAPPER
+ * ============================================================================
+ * After a controller/service returns successfully, this interceptor packs it as:
+ *   { "statusCode": 200, "message": "...", "data": { … } }
  *
- * Use `@SkipTransform()` to bypass (e.g. health / binary downloads).
+ * If the service returned { messageKey: 'LOGIN_SUCCESSFULLY', accessToken },
+ * we translate messageKey and put the rest under `data`.
+ *
+ * Bypass with @SkipTransform() (health checks, file streams, etc.).
+ * ============================================================================
  */
 @Injectable()
 export class ResponseTransformInterceptor<T> implements NestInterceptor<

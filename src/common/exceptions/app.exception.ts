@@ -1,16 +1,15 @@
-import { HttpException } from '@nestjs/common';
-import { RESPONSE_STATUS } from '@src/common/constants/constants';
-
 /**
  * Custom application exception that carries an i18n message key.
  *
- * Usage in services:
- *   throw new AppException(RESPONSE_STATUS.BAD_REQUEST, 'EMAIL_ALREADY_REGISTERED');
+ * Prefer the helper:
+ *   createErrorResponse(RESPONSE_STATUS.BAD_REQUEST, 'EMAIL_ALREADY_REGISTERED');
  *
- * The AppExceptionFilter will catch this, translate the messageKey
- * based on the request's Accept-Language header, and return a
- * consistent JSON error response.
+ * AppExceptionFilter catches this, translates messageKey via Accept-Language,
+ * and returns { statusCode, message }.
  */
+import { HttpException } from '@nestjs/common';
+import { RESPONSE_STATUS } from '@src/common/constants/constants';
+
 export class AppException extends HttpException {
   public readonly messageKey: string;
 

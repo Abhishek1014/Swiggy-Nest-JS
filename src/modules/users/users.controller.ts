@@ -1,3 +1,7 @@
+/**
+ * UsersController — authenticated user endpoints.
+ * Requires Bearer token (global JwtAuthGuard). Use @CurrentUser() for identity.
+ */
 import { Controller, Get } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '@src/common/decorators/current-user.decorator';

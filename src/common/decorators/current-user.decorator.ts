@@ -1,3 +1,9 @@
+/**
+ * @CurrentUser() — read JWT payload attached by JwtAuthGuard.
+ *
+ *   getMe(@CurrentUser() user: JwtPayload) { … }
+ *   getMe(@CurrentUser('sub') userId: string) { … }
+ */
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { JwtPayload } from '@src/common/interfaces/jwt-payload.interface';
 

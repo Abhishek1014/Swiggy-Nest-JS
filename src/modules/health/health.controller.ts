@@ -1,3 +1,7 @@
+/**
+ * HealthController — public probe endpoint.
+ * @Public → no JWT | @SkipTransform → no {statusCode,message,data} wrapper
+ */
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '@src/common/decorators/public.decorator';

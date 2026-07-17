@@ -1,3 +1,20 @@
+/**
+ * ============================================================================
+ * app-exception.filter.ts — GLOBAL ERROR HANDLER
+ * ============================================================================
+ * Whatever goes wrong in the app ends up here and becomes a clean JSON error:
+ *   { "statusCode": 400, "message": "User not found" }
+ *
+ * Handles (priority order):
+ *  1. AppException              → translate messageKey with i18n
+ *  2. I18nValidationException   → DTO validation failures
+ *  3. HttpException             → Nest built-in exceptions
+ *  4. Unknown                   → 500 + SOMETHING_WENT_WRONG
+ *
+ * Team tip: prefer createErrorResponse(...) / AppException in services
+ * so messages stay consistent and translatable.
+ * ============================================================================
+ */
 import {
   ExceptionFilter,
   Catch,
@@ -11,18 +28,6 @@ import { AppException } from '@src/common/exceptions/app.exception';
 import { RESPONSE_STATUS } from '@src/common/constants/constants';
 import { resolveRequestLang } from '@src/common/utils/lang.utils';
 
-/**
- * Global exception filter — handles ALL exceptions with consistent response format.
- *
- * Priority order:
- *  1. AppException          → translate messageKey via i18n → 4xx/5xx JSON
- *  2. I18nValidationException → join translated validation messages → 400 JSON
- *  3. HttpException         → use exception message as-is → HTTP status JSON
- *  4. Unknown errors        → 500 Internal Server Error
- *
- * Response format (errors):
- *  { "statusCode": 400, "message": "<translated message>" }
- */
 @Catch()
 export class AppExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(AppExceptionFilter.name);

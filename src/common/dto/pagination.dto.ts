@@ -1,3 +1,12 @@
+/**
+ * Shared query DTO for list endpoints.
+ *
+ *   @Get()
+ *   list(@Query() query: PaginationDto) {
+ *     const { page, limit, skip, take } = getPaginationParams(query.page, query.limit);
+ *     …
+ *   }
+ */
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';

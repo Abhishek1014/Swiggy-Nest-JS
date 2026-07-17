@@ -1,12 +1,21 @@
+/**
+ * ============================================================================
+ * common.utils.ts — EVERYDAY HELPERS FOR SERVICES
+ * ============================================================================
+ * createSuccessResponse → return from service; interceptor wraps + translates
+ * createErrorResponse   → throw typed AppException; filter wraps + translates
+ * hashPassword / comparePassword → bcrypt helpers
+ * generateOtpCode → 6-digit OTP for auth flows
+ *
+ * Example:
+ *   return createSuccessResponse('LOGIN_SUCCESSFULLY', { accessToken });
+ *   createErrorResponse(RESPONSE_STATUS.NOT_FOUND, 'USER_NOT_FOUND');
+ * ============================================================================
+ */
 import * as bcrypt from 'bcryptjs';
 import { AppException } from '@src/common/exceptions/app.exception';
 import { RESPONSE_STATUS } from '@src/common/constants/constants';
 
-/**
- * Success payload for ResponseTransformInterceptor.
- *
- *   return createSuccessResponse('LOGIN_SUCCESSFULLY', { accessToken, user });
- */
 export const createSuccessResponse = (
   messageKey: string,
   data?: Record<string, unknown>,
@@ -15,11 +24,6 @@ export const createSuccessResponse = (
   ...(data ?? {}),
 });
 
-/**
- * Throws AppException — caught by AppExceptionFilter and translated via i18n.
- *
- *   createErrorResponse(RESPONSE_STATUS.NOT_FOUND, 'USER_NOT_FOUND');
- */
 export const createErrorResponse = (
   status: RESPONSE_STATUS,
   messageKey: string,

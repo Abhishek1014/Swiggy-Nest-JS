@@ -2,6 +2,8 @@
 
 Shareable starter for **consumer apps + admin panels**: grocery, food delivery, e-commerce, taxi, and similar NestJS monoliths.
 
+> **New to this repo?** Start with **[PROJECT_GUIDE.md](./PROJECT_GUIDE.md)** — plain-language overview, what each part does, and request/response flow diagrams.
+
 Not a microservice template — one codebase, dual runtime (`SERVER_TYPE=app|admin`), Prisma + PostgreSQL, JWT, i18n, and a clear module layout your team can extend.
 
 ## Stack

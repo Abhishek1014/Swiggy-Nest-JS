@@ -1,3 +1,13 @@
+// ============================================================================
+// prisma/schema.prisma — DATABASE BLUEPRINT
+// ============================================================================
+// After editing models:
+//   npx prisma migrate dev --name <change_name>
+//   npx prisma generate   (also runs on npm install)
+//
+// Keep Role enum values identical to src/common/constants/constants.ts
+// ============================================================================
+
 datasource db {
   provider = "postgresql"
 }
@@ -15,6 +25,7 @@ enum Role {
 }
 
 /// Base user for admin panels + consumer apps (grocery / ecom / taxi / etc.)
+/// Soft-delete: set deletedAt instead of hard delete when possible.
 model User {
   id          String    @id @default(uuid())
   name        String?
@@ -36,7 +47,7 @@ model User {
   @@map("users")
 }
 
-/// OTP for login / signup / forgot-password flows
+/// OTP for login / signup / forgot-password flows (one row per email|phone + otpType)
 model Otp {
   id        String   @id @default(uuid())
   email     String?

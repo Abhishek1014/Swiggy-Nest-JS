@@ -1,3 +1,25 @@
+/**
+ * ============================================================================
+ * main.ts — APPLICATION ENTRY POINT
+ * ============================================================================
+ * This file starts the NestJS server. Think of it as "turning the key".
+ *
+ * What happens here (in order):
+ *  1. Create the Nest app from AppModule
+ *  2. Read env (port, SERVER_TYPE, CORS, NODE_ENV)
+ *  3. Set global URL prefix: /api/v1  (health + swagger stay outside)
+ *  4. Apply security (Helmet) and CORS
+ *  5. Register validation pipe (rejects bad request bodies)
+ *  6. Enable Swagger docs in non-production
+ *  7. Listen on the configured port
+ *
+ * Dual server:
+ *  - SERVER_TYPE=app   → consumer API  (npm run start:dev)
+ *  - SERVER_TYPE=admin → admin API     (npm run start:admin:dev)
+ *
+ * Team tip: keep this file thin. Put business logic in modules/services.
+ * ============================================================================
+ */
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
@@ -16,16 +38,22 @@ async function bootstrap() {
   const nodeEnv = configService.get<string>('NODE_ENV') || 'development';
   const corsOrigin = configService.get<string>('CORS_ORIGIN');
 
+  // All feature routes live under /api/v1/...
+  // Health + Swagger stay unprefixed for probes / docs tools.
   app.setGlobalPrefix('api/v1', {
     exclude: ['health', 'api/docs', 'api/docs-json'],
   });
 
+  // Security headers (XSS, clickjacking basics, etc.)
   app.use(helmet());
+
+  // Browser CORS: set CORS_ORIGIN in .env for production (comma-separated).
   app.enableCors({
     origin: corsOrigin ? corsOrigin.split(',').map((o) => o.trim()) : true,
     credentials: true,
   });
 
+  // Validates DTOs (@IsEmail, @IsString, …) and strips unknown fields.
   app.useGlobalPipes(
     new I18nValidationPipe({
       whitelist: true,
@@ -34,8 +62,10 @@ async function bootstrap() {
     }),
   );
 
+  // Graceful shutdown on SIGTERM / SIGINT (Docker / K8s friendly).
   app.enableShutdownHooks();
 
+  // Swagger is for local/staging only — do not expose in production.
   if (nodeEnv !== 'production') {
     const swaggerConfig = new DocumentBuilder()
       .setTitle(`API Boilerplate (${serverType})`)

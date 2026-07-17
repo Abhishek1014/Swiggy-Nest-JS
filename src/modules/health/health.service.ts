@@ -1,3 +1,7 @@
+/**
+ * HealthService — checks API + database connectivity.
+ * Returns DEGRADED (not crash) if DB is down so orchestrators can still read status.
+ */
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@src/database/prisma.service';
 

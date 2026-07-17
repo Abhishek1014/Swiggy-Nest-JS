@@ -1,3 +1,15 @@
+/**
+ * ============================================================================
+ * jwt-token.service.ts — CREATE & VERIFY JWT TOKENS
+ * ============================================================================
+ * Not a Nest "strategy" — a plain service used by:
+ *  - JwtAuthGuard (verify on each protected request)
+ *  - AuthService  (sign after successful login / OTP)
+ *
+ * Token payload shape → see JwtPayload interface.
+ * Secret / expiry come from .env (JWT_SECRET, JWT_EXPIRES_IN).
+ * ============================================================================
+ */
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -12,6 +24,7 @@ export class JwtTokenService {
     private readonly configService: ConfigService,
   ) {}
 
+  /** Verify Bearer token → JwtPayload, or throw 401 */
   async verify(token: string): Promise<JwtPayload> {
     try {
       return await this.jwtService.verifyAsync<JwtPayload>(token, {
@@ -25,6 +38,7 @@ export class JwtTokenService {
     }
   }
 
+  /** Create access token after login / OTP verify */
   async sign(
     userId: string,
     email: string | null,

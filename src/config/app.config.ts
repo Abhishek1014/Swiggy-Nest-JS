@@ -1,3 +1,23 @@
+/**
+ * ============================================================================
+ * app.config.ts — ENVIRONMENT VALIDATION
+ * ============================================================================
+ * Before the app boots, every required env var is checked here.
+ * If something is missing/invalid → process crashes with a clear error
+ * (better than failing randomly at runtime).
+ *
+ * Required: DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN, SERVER_TYPE, PORT
+ * Optional: AWS_*, CORS_ORIGIN, NODE_ENV, PORT_APP, PORT_ADMIN
+ *
+ * Port selection:
+ *  - If PORT is set → use it
+ *  - Else if SERVER_TYPE=admin → PORT_ADMIN (default 3001)
+ *  - Else → PORT_APP (default 3000)
+ *
+ * Team tip: when you add a new env var, add it to EnvironmentVariables
+ * AND to .env.example so teammates know about it.
+ * ============================================================================
+ */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { plainToInstance } from 'class-transformer';
 import {

@@ -1,3 +1,18 @@
+/**
+ * ============================================================================
+ * jwt-auth.guard.ts — AUTHENTICATION GATE
+ * ============================================================================
+ * Runs on (almost) every request BEFORE the controller.
+ *
+ * Behaviour:
+ *  1. If route has @Public() → allow through (login, health, etc.)
+ *  2. Else require header: Authorization: Bearer <token>
+ *  3. Verify token via JwtTokenService
+ *  4. Attach payload to request.user for @CurrentUser()
+ *
+ * Team tip: do NOT put business logic here — only “are you logged in?”
+ * ============================================================================
+ */
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';

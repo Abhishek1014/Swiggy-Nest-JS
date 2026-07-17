@@ -1,5 +1,7 @@
 # Feature modules
 
+> Full project overview + request flow: see root **[PROJECT_GUIDE.md](../../PROJECT_GUIDE.md)**.
+
 Add domain modules under `src/modules/<name>/` following this layout:
 
 ```

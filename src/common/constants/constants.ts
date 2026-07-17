@@ -1,3 +1,18 @@
+/**
+ * ============================================================================
+ * constants.ts — SHARED ENUMS & LOOKUP TABLES
+ * ============================================================================
+ * Single place for roles, portals, OTP types, HTTP-ish status codes.
+ *
+ * IMPORTANT: Role values MUST stay in sync with prisma/schema.prisma Role enum.
+ *
+ * Portal vs Role:
+ *  - Portal  = which client is calling (x-portal header)
+ *  - Role    = who the logged-in user is (inside JWT)
+ *  - PORTAL_ALLOWED_ROLES maps which roles may use which portal
+ * ============================================================================
+ */
+
 // ─────────────────────────────────────────────
 //  ROLES — keep in sync with prisma/schema.prisma
 // ─────────────────────────────────────────────
@@ -23,7 +38,7 @@ export enum OtpType {
 }
 
 // ─────────────────────────────────────────────
-//  HTTP STATUS (app exception helpers)
+//  HTTP STATUS (used by AppException helpers)
 // ─────────────────────────────────────────────
 export enum RESPONSE_STATUS {
   OK = 200,

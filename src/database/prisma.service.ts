@@ -1,3 +1,19 @@
+/**
+ * ============================================================================
+ * prisma.service.ts — DATABASE CLIENT
+ * ============================================================================
+ * Thin Nest wrapper around Prisma Client (PostgreSQL via pg pool).
+ *
+ * Lifecycle:
+ *  - onModuleInit  → connect
+ *  - onModuleDestroy → disconnect + close pool
+ *
+ * Team tip:
+ *  - Prefer this service over creating new PrismaClient instances
+ *  - Schema lives in prisma/schema.prisma — run migrate after changes
+ *  - Soft-delete: filter deletedAt: null on User queries
+ * ============================================================================
+ */
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaClient } from '@src/generated/prisma/client';

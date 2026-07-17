@@ -1,3 +1,7 @@
+/**
+ * UsersService — user profile reads/updates.
+ * Always filter soft-deleted users: deletedAt: null
+ */
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@src/database/prisma.service';
 import {

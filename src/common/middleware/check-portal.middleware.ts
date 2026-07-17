@@ -1,3 +1,17 @@
+/**
+ * ============================================================================
+ * check-portal.middleware.ts — WHICH CLIENT IS CALLING?
+ * ============================================================================
+ * Reads header `x-portal` and stores it on `req.portal`.
+ *
+ * Rules:
+ *  - SERVER_TYPE=app   → only CUSTOMER_B2C
+ *  - SERVER_TYPE=admin → SUPER_ADMIN or SUB_ADMIN
+ *  - Missing header    → default portal for that server type
+ *
+ * Runs early (middleware), before JWT/role guards.
+ * ============================================================================
+ */
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { ConfigService } from '@nestjs/config';
