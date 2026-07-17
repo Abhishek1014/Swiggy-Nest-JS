@@ -1,7 +1,7 @@
 {
   "name": "demo-project",
   "version": "0.0.1",
-  "description": "",
+  "description": "NestJS API boilerplate for consumer + admin apps (grocery, delivery, ecom, taxi)",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
@@ -23,7 +23,14 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:seed": "prisma db seed",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "prisma": {
+    "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

@@ -4,10 +4,13 @@ import {
   ExecutionContext,
   CallHandler,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { I18nService } from 'nestjs-i18n';
 import { Request, Response } from 'express';
+import { SKIP_TRANSFORM_KEY } from '@src/common/decorators/skip-transform.decorator';
+import { resolveRequestLang } from '@src/common/utils/lang.utils';
 
 export interface ApiResponse<T> {
   statusCode: number;
@@ -26,34 +29,36 @@ interface MessageResponse {
 }
 
 /**
- * Global response interceptor — wraps every successful service response into
- * a consistent envelope and translates i18n message keys.
+ * Wraps successful responses into `{ statusCode, message, data? }`
+ * and translates `messageKey` via i18n.
  *
- * Services should return:
- *   { messageKey: 'OTP_SENT_EMAIL', ...data }
- *
- * This interceptor will:
- *   1. Extract `messageKey` and translate it using the request's Accept-Language
- *   2. Place remaining properties into `data`
- *   3. Return { statusCode, message, data? }
- *
- * If the service returns a plain object without `messageKey`, `message: 'Success'`
- * (in the detected language) is used as a fallback.
+ * Use `@SkipTransform()` to bypass (e.g. health / binary downloads).
  */
 @Injectable()
 export class ResponseTransformInterceptor<T> implements NestInterceptor<
   T,
-  ApiResponse<T>
+  ApiResponse<T> | T
 > {
-  constructor(private readonly i18nService: I18nService) {}
+  constructor(
+    private readonly i18nService: I18nService,
+    private readonly reflector: Reflector,
+  ) {}
 
   intercept(
     context: ExecutionContext,
     next: CallHandler,
-  ): Observable<ApiResponse<T>> {
+  ): Observable<ApiResponse<T> | T> {
+    const skip = this.reflector.getAllAndOverride<boolean>(SKIP_TRANSFORM_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (skip) {
+      return next.handle() as Observable<T>;
+    }
+
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
-    const lang = this.getLang(request);
+    const lang = resolveRequestLang(request);
 
     return next.handle().pipe(
       map((resData: unknown) => {
@@ -88,10 +93,5 @@ export class ResponseTransformInterceptor<T> implements NestInterceptor<
         };
       }),
     );
-  }
-
-  private getLang(request: Request): string {
-    const header = request.headers['accept-language'] || 'en';
-    return header.split(',')[0].split('-')[0].trim() || 'en';
   }
 }

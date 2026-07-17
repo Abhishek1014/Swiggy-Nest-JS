@@ -8,14 +8,23 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AcceptLanguageResolver, I18nModule, QueryResolver } from 'nestjs-i18n';
 import * as path from 'path';
-import { AppController } from './../src/app.controller';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { AppExceptionFilter } from './../src/common/filters/app-exception.filter';
 import { ResponseTransformInterceptor } from './../src/common/interceptors/response-transform.interceptor';
-import { JwtStrategy } from './../src/common/guards/jwt.strategy';
+import { JwtTokenService } from './../src/common/services/jwt-token.service';
 import { JwtAuthGuard } from './../src/common/guards/jwt-auth.guard';
 import { RolesGuard } from './../src/common/guards/roles.guard';
 import { CheckPortalMiddleware } from './../src/common/middleware/check-portal.middleware';
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { RequestIdMiddleware } from './../src/common/middleware/request-id.middleware';
+import { HealthController } from './../src/modules/health/health.controller';
+import { HealthService } from './../src/modules/health/health.service';
+import { PrismaService } from './../src/database/prisma.service';
+
+const mockPrisma = {
+  $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+  $connect: jest.fn(),
+  $disconnect: jest.fn(),
+};
 
 @Module({
   imports: [
@@ -31,6 +40,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
           PORT: 3000,
           PORT_APP: 3000,
           PORT_ADMIN: 3001,
+          NODE_ENV: 'test',
         }),
       ],
     }),
@@ -60,38 +70,25 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
       ],
     }),
   ],
-  controllers: [AppController],
+  controllers: [HealthController],
   providers: [
-    JwtStrategy,
-    {
-      provide: APP_FILTER,
-      useClass: AppExceptionFilter,
-    },
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: ResponseTransformInterceptor,
-    },
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard,
-    },
-    {
-      provide: APP_GUARD,
-      useClass: JwtAuthGuard,
-    },
-    {
-      provide: APP_GUARD,
-      useClass: RolesGuard,
-    },
+    HealthService,
+    JwtTokenService,
+    { provide: PrismaService, useValue: mockPrisma },
+    { provide: APP_FILTER, useClass: AppExceptionFilter },
+    { provide: APP_INTERCEPTOR, useClass: ResponseTransformInterceptor },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 class E2eAppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(CheckPortalMiddleware).forRoutes('*');
+    consumer.apply(RequestIdMiddleware, CheckPortalMiddleware).forRoutes('*');
   }
 }
 
-describe('AppController (e2e)', () => {
+describe('Health (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeEach(async () => {
@@ -103,20 +100,20 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
-  it('/ (GET) health check', () => {
+  it('/health (GET)', () => {
     return request(app.getHttpServer())
-      .get('/')
+      .get('/health')
       .expect(200)
       .expect((res: request.Response) => {
         const body = res.body as {
-          statusCode: number;
+          status: string;
+          database: string;
           message: string;
-          data: { status: string; timestamp: string };
         };
-        expect(body.statusCode).toBe(200);
+        expect(body.status).toBe('UP');
+        expect(body.database).toBe('up');
         expect(body.message).toBe('API is running');
-        expect(body.data.status).toBe('UP');
-        expect(body.data.timestamp).toBeDefined();
+        expect(res.headers['x-request-id']).toBeDefined();
       });
   });
 

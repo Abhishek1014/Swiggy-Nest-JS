@@ -38,6 +38,14 @@ class EnvironmentVariables {
 
   @IsString()
   @IsOptional()
+  NODE_ENV?: string;
+
+  @IsString()
+  @IsOptional()
+  CORS_ORIGIN?: string;
+
+  @IsString()
+  @IsOptional()
   AWS_BUCKET?: string;
 
   @IsString()

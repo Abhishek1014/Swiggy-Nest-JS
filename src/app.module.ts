@@ -5,15 +5,19 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AcceptLanguageResolver, I18nModule, QueryResolver } from 'nestjs-i18n';
 import * as path from 'path';
-import { AppController } from './app.controller';
 import { validate } from './config/app.config';
 import { PrismaModule } from '@src/database/prisma.module';
 import { AppExceptionFilter } from './common/filters/app-exception.filter';
 import { ResponseTransformInterceptor } from './common/interceptors/response-transform.interceptor';
 import { CheckPortalMiddleware } from './common/middleware/check-portal.middleware';
-import { JwtStrategy } from './common/guards/jwt.strategy';
+import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+import { JwtTokenService } from './common/services/jwt-token.service';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { HealthModule } from './modules/health/health.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { UsersModule } from './modules/users/users.module';
+import { StorageModule } from './shared/storage/storage.module';
 
 @Module({
   imports: [
@@ -30,8 +34,8 @@ import { RolesGuard } from './common/guards/roles.guard';
         return {
           secret: configService.getOrThrow<string>('JWT_SECRET'),
           signOptions: {
-            // Nest JwtSignOptions accepts string durations like "7d"
-            expiresIn: expiresIn as unknown as number,
+            expiresIn: expiresIn as
+              `${number}d` | `${number}h` | `${number}m` | number,
           },
         };
       },
@@ -39,7 +43,7 @@ import { RolesGuard } from './common/guards/roles.guard';
 
     ThrottlerModule.forRoot([
       {
-        ttl: 60000,
+        ttl: 60_000,
         limit: 100,
       },
     ]),
@@ -50,7 +54,8 @@ import { RolesGuard } from './common/guards/roles.guard';
         'en-*': 'en',
       },
       loaderOptions: {
-        path: path.join(__dirname, '../i18n/'),
+        // Compiled JS is under dist/src; nest-cli assets land in dist/i18n
+        path: path.join(__dirname, '../i18n'),
         watch: false,
       },
       resolvers: [
@@ -60,10 +65,13 @@ import { RolesGuard } from './common/guards/roles.guard';
     }),
 
     PrismaModule,
+    StorageModule,
+    HealthModule,
+    AuthModule,
+    UsersModule,
   ],
-  controllers: [AppController],
   providers: [
-    JwtStrategy,
+    JwtTokenService,
     {
       provide: APP_FILTER,
       useClass: AppExceptionFilter,
@@ -85,10 +93,10 @@ import { RolesGuard } from './common/guards/roles.guard';
       useClass: RolesGuard,
     },
   ],
-  exports: [JwtStrategy],
+  exports: [JwtTokenService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(CheckPortalMiddleware).forRoutes('*');
+    consumer.apply(RequestIdMiddleware, CheckPortalMiddleware).forRoutes('*');
   }
 }

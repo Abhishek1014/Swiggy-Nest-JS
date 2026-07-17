@@ -9,6 +9,7 @@ import { Request, Response } from 'express';
 import { I18nService, I18nValidationException } from 'nestjs-i18n';
 import { AppException } from '@src/common/exceptions/app.exception';
 import { RESPONSE_STATUS } from '@src/common/constants/constants';
+import { resolveRequestLang } from '@src/common/utils/lang.utils';
 
 /**
  * Global exception filter — handles ALL exceptions with consistent response format.
@@ -32,7 +33,7 @@ export class AppExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
-    const lang = this.getLang(request);
+    const lang = resolveRequestLang(request);
 
     // ── 1. Our custom AppException ───────────────────────────────
     if (exception instanceof AppException) {
@@ -100,10 +101,5 @@ export class AppExceptionFilter implements ExceptionFilter {
     response
       .status(RESPONSE_STATUS.INTERNAL_SERVER_ERROR)
       .json({ statusCode: RESPONSE_STATUS.INTERNAL_SERVER_ERROR, message });
-  }
-
-  private getLang(request: Request): string {
-    const header = (request.headers['accept-language'] as string) || 'en';
-    return header.split(',')[0].split('-')[0].trim() || 'en';
   }
 }

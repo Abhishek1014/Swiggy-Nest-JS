@@ -1,7 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
-import { JwtStrategy } from '@src/common/guards/jwt.strategy';
+import { JwtTokenService } from '@src/common/services/jwt-token.service';
 import { IS_PUBLIC_KEY } from '@src/common/decorators/public.decorator';
 import { createErrorResponse } from '@src/common/utils/common.utils';
 import { RESPONSE_STATUS } from '@src/common/constants/constants';
@@ -9,7 +9,7 @@ import { RESPONSE_STATUS } from '@src/common/constants/constants';
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
-    private readonly jwtStrategy: JwtStrategy,
+    private readonly jwtTokenService: JwtTokenService,
     private readonly reflector: Reflector,
   ) {}
 
@@ -31,7 +31,7 @@ export class JwtAuthGuard implements CanActivate {
       );
     }
 
-    request.user = await this.jwtStrategy.validate(token);
+    request.user = await this.jwtTokenService.verify(token);
     return true;
   }
 

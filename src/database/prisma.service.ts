@@ -9,22 +9,19 @@ export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
-  private static pool: Pool;
+  private readonly pool: Pool;
 
-  constructor(private readonly configService: ConfigService) {
-    const connectionString =
-      configService.get<string>('DATABASE_URL') || process.env.DATABASE_URL;
-
-    if (!connectionString) {
-      throw new Error('DATABASE_URL environment variable is missing');
-    }
-
-    const pool = new Pool({ connectionString });
+  constructor(configService: ConfigService) {
+    const connectionString = configService.getOrThrow<string>('DATABASE_URL');
+    const pool = new Pool({
+      connectionString,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+    });
     const adapter = new PrismaPg(pool);
 
     super({ adapter });
-
-    PrismaService.pool = pool;
+    this.pool = pool;
   }
 
   async onModuleInit() {
@@ -33,6 +30,6 @@ export class PrismaService
 
   async onModuleDestroy() {
     await this.$disconnect();
-    await PrismaService.pool.end();
+    await this.pool.end();
   }
 }

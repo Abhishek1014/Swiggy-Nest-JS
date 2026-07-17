@@ -7,9 +7,47 @@ generator client {
   output   = "../src/generated/prisma"
 }
 
-/// Keep in sync with `Role` in src/common/constants/constants.ts
+/// Keep in sync with Role in src/common/constants/constants.ts
 enum Role {
   SUPER_ADMIN
   SUB_ADMIN
   CUSTOMER_B2C
+}
+
+/// Base user for admin panels + consumer apps (grocery / ecom / taxi / etc.)
+model User {
+  id          String    @id @default(uuid())
+  name        String?
+  email       String?   @unique
+  phone       String?
+  countryCode String?
+  password    String?
+  role        Role      @default(CUSTOMER_B2C)
+  isVerified  Boolean   @default(false)
+  isOnboarded Boolean   @default(false)
+  isActive    Boolean   @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([phone, countryCode])
+  @@index([role])
+  @@index([isActive])
+  @@map("users")
+}
+
+/// OTP for login / signup / forgot-password flows
+model Otp {
+  id        String   @id @default(uuid())
+  email     String?
+  phone     String?
+  code      String
+  otpType   String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([email, otpType])
+  @@unique([phone, otpType])
+  @@index([expiresAt])
+  @@map("otps")
 }

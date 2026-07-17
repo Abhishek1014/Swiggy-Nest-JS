@@ -1,10 +1,14 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { Request } from 'express';
 import { ROLES_KEY } from '@src/common/decorators/roles.decorator';
 import { IS_PUBLIC_KEY } from '@src/common/decorators/public.decorator';
 import { createErrorResponse } from '@src/common/utils/common.utils';
-import { RESPONSE_STATUS, Role } from '@src/common/constants/constants';
-import { JwtPayload } from '@src/common/guards/jwt.strategy';
+import {
+  PORTAL_ALLOWED_ROLES,
+  RESPONSE_STATUS,
+  Role,
+} from '@src/common/constants/constants';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -19,6 +23,17 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
+    const request = context.switchToHttp().getRequest<Request>();
+    const user = request.user;
+
+    // Enforce portal ↔ role alignment when authenticated
+    if (user?.role && request.portal) {
+      const allowedForPortal = PORTAL_ALLOWED_ROLES[request.portal];
+      if (!allowedForPortal?.includes(user.role)) {
+        createErrorResponse(RESPONSE_STATUS.FORBIDDEN, 'ACCESS_DENIED');
+      }
+    }
+
     const requiredRoles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -27,7 +42,6 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const { user } = context.switchToHttp().getRequest<{ user?: JwtPayload }>();
     if (!user?.role || !requiredRoles.includes(user.role)) {
       createErrorResponse(RESPONSE_STATUS.FORBIDDEN, 'ACCESS_DENIED');
     }

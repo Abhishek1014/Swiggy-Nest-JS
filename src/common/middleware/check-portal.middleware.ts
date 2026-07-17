@@ -1,9 +1,15 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { ConfigService } from '@nestjs/config';
-import { PORTAL, RESPONSE_STATUS } from '@src/common/constants/constants';
+import {
+  PORTAL,
+  RESPONSE_STATUS,
+  SERVER_TYPE,
+  VALID_ADMIN_PORTALS,
+  VALID_USER_PORTALS,
+} from '@src/common/constants/constants';
 import { createErrorResponse } from '@src/common/utils/common.utils';
-import { JwtPayload } from '@src/common/guards/jwt.strategy';
+import { JwtPayload } from '@src/common/interfaces/jwt-payload.interface';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -11,6 +17,7 @@ declare global {
     interface Request {
       portal?: PORTAL;
       user?: JwtPayload;
+      requestId?: string;
     }
   }
 }
@@ -21,12 +28,13 @@ export class CheckPortalMiddleware implements NestMiddleware {
 
   use(req: Request, _res: Response, next: NextFunction) {
     const rawPortal = req.headers['x-portal'];
-    const serverType = this.configService.get<string>('SERVER_TYPE') || 'app';
+    const serverType =
+      this.configService.get<string>('SERVER_TYPE') || SERVER_TYPE.APP;
 
-    const isAdmin = serverType === 'admin';
-    const allowedPortals: string[] = isAdmin
-      ? [PORTAL.SUPER_ADMIN, PORTAL.SUB_ADMIN]
-      : [PORTAL.CUSTOMER_B2C];
+    const isAdmin = serverType === SERVER_TYPE.ADMIN;
+    const allowedPortals: readonly string[] = isAdmin
+      ? VALID_ADMIN_PORTALS
+      : VALID_USER_PORTALS;
 
     const defaultPortal = isAdmin ? PORTAL.SUPER_ADMIN : PORTAL.CUSTOMER_B2C;
 

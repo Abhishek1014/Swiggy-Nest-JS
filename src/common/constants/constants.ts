@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────
-//  ROLES
+//  ROLES — keep in sync with prisma/schema.prisma
 // ─────────────────────────────────────────────
 export enum Role {
   SUPER_ADMIN = 'SUPER_ADMIN',
@@ -23,7 +23,7 @@ export enum OtpType {
 }
 
 // ─────────────────────────────────────────────
-//  RESPONSE STATUS
+//  HTTP STATUS (app exception helpers)
 // ─────────────────────────────────────────────
 export enum RESPONSE_STATUS {
   OK = 200,
@@ -32,6 +32,7 @@ export enum RESPONSE_STATUS {
   UNAUTHORIZED = 401,
   FORBIDDEN = 403,
   NOT_FOUND = 404,
+  CONFLICT = 409,
   INTERNAL_SERVER_ERROR = 500,
 }
 
@@ -43,7 +44,7 @@ export enum LANGUAGES {
 }
 
 // ─────────────────────────────────────────────
-//  PORTAL
+//  PORTAL (x-portal header) — mirrors Role for dual-server apps
 // ─────────────────────────────────────────────
 export enum PORTAL {
   SUPER_ADMIN = 'SUPER_ADMIN',
@@ -52,10 +53,13 @@ export enum PORTAL {
 }
 
 export const VALID_USER_PORTALS = [PORTAL.CUSTOMER_B2C] as const;
-export const VALID_PORTALS = [
-  ...VALID_USER_PORTALS,
+export const VALID_ADMIN_PORTALS = [
   PORTAL.SUPER_ADMIN,
   PORTAL.SUB_ADMIN,
+] as const;
+export const VALID_PORTALS = [
+  ...VALID_USER_PORTALS,
+  ...VALID_ADMIN_PORTALS,
 ] as const;
 
 // ─────────────────────────────────────────────
@@ -63,3 +67,17 @@ export const VALID_PORTALS = [
 // ─────────────────────────────────────────────
 export const ADMIN_ROLES = [Role.SUPER_ADMIN, Role.SUB_ADMIN] as const;
 export const USER_ROLES = [Role.CUSTOMER_B2C] as const;
+
+/** Which roles are allowed for each portal */
+export const PORTAL_ALLOWED_ROLES: Record<PORTAL, readonly Role[]> = {
+  [PORTAL.SUPER_ADMIN]: ADMIN_ROLES,
+  [PORTAL.SUB_ADMIN]: ADMIN_ROLES,
+  [PORTAL.CUSTOMER_B2C]: USER_ROLES,
+};
+
+export const SERVER_TYPE = {
+  APP: 'app',
+  ADMIN: 'admin',
+} as const;
+
+export type ServerType = (typeof SERVER_TYPE)[keyof typeof SERVER_TYPE];

@@ -1,98 +1,139 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# NestJS API Boilerplate
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Shareable starter for **consumer apps + admin panels**: grocery, food delivery, e-commerce, taxi, and similar NestJS monoliths.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Not a microservice template — one codebase, dual runtime (`SERVER_TYPE=app|admin`), Prisma + PostgreSQL, JWT, i18n, and a clear module layout your team can extend.
 
-## Description
+## Stack
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- NestJS 11 + TypeScript
+- Prisma 7 (PostgreSQL + `pg` adapter)
+- JWT auth (global guard) + role / portal checks
+- nestjs-i18n + standard `{ statusCode, message, data }` responses
+- Swagger (non-production), Helmet, Throttling, dual-server scripts
 
-## Project setup
+## Quick start
 
 ```bash
-$ npm install
+# 1. Install
+npm install
+
+# 2. Env
+cp .env.example .env
+
+# 3. Database
+docker compose up -d
+npx prisma migrate deploy
+# optional: npx prisma db seed
+
+# 4. Run consumer API
+npm run start:dev
+
+# 5. Run admin API (separate process / port)
+npm run start:admin:dev
 ```
 
-## Compile and run the project
+- Health: `GET /health`
+- API prefix: `/api/v1/...`
+- Swagger: `http://localhost:3000/api/docs` (disabled when `NODE_ENV=production`)
 
-```bash
-# development
-$ npm run start
+## Headers
 
-# watch mode
-$ npm run start:dev
+| Header | Purpose |
+|--------|---------|
+| `Authorization: Bearer <token>` | Authenticated routes |
+| `x-portal` | `CUSTOMER_B2C` (app) or `SUPER_ADMIN` / `SUB_ADMIN` (admin) |
+| `Accept-Language` / `?lang=` | i18n |
+| `x-request-id` | Optional; echoed back if omitted generated |
 
-# production mode
-$ npm run start:prod
+## Project structure
+
+```
+src/
+├── main.ts                 # Bootstrap (helmet, CORS, prefix, swagger)
+├── app.module.ts           # Global wiring
+├── config/                 # Env validation
+├── database/               # Prisma module/service
+├── common/
+│   ├── constants/          # Role, Portal, OtpType, …
+│   ├── decorators/         # @Public @Roles @CurrentUser @SkipTransform
+│   ├── dto/                # PaginationDto
+│   ├── exceptions/         # AppException
+│   ├── filters/            # Global exception filter
+│   ├── guards/             # JwtAuthGuard, RolesGuard
+│   ├── interceptors/       # Response envelope + i18n
+│   ├── interfaces/         # JwtPayload
+│   ├── middleware/         # Portal + request-id
+│   ├── services/           # JwtTokenService
+│   └── utils/              # responses, pagination, prisma errors, OTP
+├── modules/
+│   ├── health/             # Liveness (+ DB check)
+│   ├── auth/               # Scaffold — implement login/OTP here
+│   ├── users/              # GET /users/me example
+│   └── README.md           # How to add catalog/orders/rides/…
+├── shared/
+│   └── storage/            # Storage abstraction (S3-ready)
+└── i18n/en/                # Translation keys
+prisma/
+├── schema.prisma           # User + Otp base models
+├── migrations/
+└── seed.ts
 ```
 
-## Run tests
+## Dual server model
 
-```bash
-# unit tests
-$ npm run test
+| `SERVER_TYPE` | Default portal | Allowed roles |
+|---------------|----------------|---------------|
+| `app` | `CUSTOMER_B2C` | `CUSTOMER_B2C` |
+| `admin` | `SUPER_ADMIN` | `SUPER_ADMIN`, `SUB_ADMIN` |
 
-# e2e tests
-$ npm run test:e2e
+Same codebase; run two processes (or deploy two services) with different env.
 
-# test coverage
-$ npm run test:cov
+## Response contract
+
+Success:
+
+```json
+{ "statusCode": 200, "message": "…", "data": { } }
 ```
 
-## Deployment
+Error:
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+```json
+{ "statusCode": 400, "message": "…" }
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+In services:
 
-## Resources
+```ts
+return createSuccessResponse('LOGIN_SUCCESSFULLY', { accessToken, user });
+createErrorResponse(RESPONSE_STATUS.NOT_FOUND, 'USER_NOT_FOUND');
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+## Adding a feature module
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+1. `src/modules/<feature>/` with module, controller, service, `dto/`
+2. Import the module in `AppModule`
+3. Add Prisma models + migrate when needed
+4. Add i18n keys under `src/i18n/en/translation.json`
 
-## Support
+See `src/modules/README.md` for product-specific module suggestions.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Scripts
 
-## Stay in touch
+| Script | Description |
+|--------|-------------|
+| `npm run start:dev` | Consumer API watch |
+| `npm run start:admin:dev` | Admin API watch |
+| `npm run prisma:migrate` | `prisma migrate dev` |
+| `npm run prisma:generate` | Generate client |
+| `npm run test` / `test:e2e` | Unit / e2e |
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Team conventions
 
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+1. Controllers thin; logic in services.
+2. Never return raw Nest exceptions for domain errors — use `AppException` / helpers.
+3. Keep `Role` enum in sync between `constants.ts` and `schema.prisma`.
+4. Mark public routes with `@Public()`.
+5. Prefer pagination helpers for list APIs.
+6. Extend `StorageService` for uploads instead of calling S3 in controllers.
