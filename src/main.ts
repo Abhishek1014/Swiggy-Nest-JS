@@ -41,7 +41,7 @@ async function bootstrap() {
   // All feature routes live under /api/v1/...
   // Health + Swagger stay unprefixed for probes / docs tools.
   app.setGlobalPrefix('api/v1', {
-    exclude: ['health', 'api/docs', 'api/docs-json'],
+    exclude: ['', 'health', 'api/docs', 'api/docs-json'],
   });
 
   // Security headers (XSS, clickjacking basics, etc.)

@@ -18,6 +18,7 @@ import { CheckPortalMiddleware } from './../src/common/middleware/check-portal.m
 import { RequestIdMiddleware } from './../src/common/middleware/request-id.middleware';
 import { HealthController } from './../src/modules/health/health.controller';
 import { HealthService } from './../src/modules/health/health.service';
+import { AppController } from './../src/app.controller';
 import { PrismaService } from './../src/database/prisma.service';
 
 const mockPrisma = {
@@ -70,7 +71,7 @@ const mockPrisma = {
       ],
     }),
   ],
-  controllers: [HealthController],
+  controllers: [AppController, HealthController],
   providers: [
     HealthService,
     JwtTokenService,
@@ -98,6 +99,22 @@ describe('Health (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+  });
+
+  it('/ (GET) root info', () => {
+    return request(app.getHttpServer())
+      .get('/')
+      .expect(200)
+      .expect((res: request.Response) => {
+        const body = res.body as {
+          status: string;
+          apiPrefix: string;
+          endpoints: { health: string };
+        };
+        expect(body.status).toBe('UP');
+        expect(body.apiPrefix).toBe('/api/v1');
+        expect(body.endpoints.health).toBe('/health');
+      });
   });
 
   it('/health (GET)', () => {

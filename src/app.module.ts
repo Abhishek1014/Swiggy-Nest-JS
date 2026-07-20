@@ -35,13 +35,14 @@ import { AppExceptionFilter } from './common/filters/app-exception.filter';
 import { ResponseTransformInterceptor } from './common/interceptors/response-transform.interceptor';
 import { CheckPortalMiddleware } from './common/middleware/check-portal.middleware';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
-import { JwtTokenService } from './common/services/jwt-token.service';
+import { JwtTokenModule } from './common/services/jwt-token.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { HealthModule } from './modules/health/health.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { StorageModule } from './shared/storage/storage.module';
+import { AppController } from './app.controller';
 
 @Module({
   imports: [
@@ -93,6 +94,7 @@ import { StorageModule } from './shared/storage/storage.module';
     }),
 
     PrismaModule,
+    JwtTokenModule,
     StorageModule,
 
     // ── Feature modules (add new product modules below) ───────────
@@ -100,9 +102,8 @@ import { StorageModule } from './shared/storage/storage.module';
     AuthModule,
     UsersModule,
   ],
+  controllers: [AppController],
   providers: [
-    JwtTokenService,
-
     // Errors → { statusCode, message }
     {
       provide: APP_FILTER,
@@ -120,7 +121,6 @@ import { StorageModule } from './shared/storage/storage.module';
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
-  exports: [JwtTokenService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
